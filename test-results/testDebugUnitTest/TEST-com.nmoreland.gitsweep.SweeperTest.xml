@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.nmoreland.gitsweep.SweeperTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-01T18:35:35" hostname="runnervm3lb7s" time="0.368">
+  <properties/>
+  <testcase name="maxPerScopeStopsEarly" classname="com.nmoreland.gitsweep.SweeperTest" time="0.105"/>
+  <testcase name="sweepsPastTheThousandCapBySlicingDates" classname="com.nmoreland.gitsweep.SweeperTest" time="0.206"/>
+  <testcase name="commitsSliceOnAuthorDate" classname="com.nmoreland.gitsweep.SweeperTest" time="0.028"/>
+  <testcase name="smallSearchIsFetchedCompletely" classname="com.nmoreland.gitsweep.SweeperTest" time="0.001"/>
+  <testcase name="codeSearchStopsAtThousandAndSaysSo" classname="com.nmoreland.gitsweep.SweeperTest" time="0.002"/>
+  <testcase name="singleDayOverThousandIsCappedNotLooped" classname="com.nmoreland.gitsweep.SweeperTest" time="0.025"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

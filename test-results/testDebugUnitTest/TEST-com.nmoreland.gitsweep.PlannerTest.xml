@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.nmoreland.gitsweep.PlannerTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-01T18:35:35" hostname="runnervm3lb7s" time="0.038">
+  <properties/>
+  <testcase name="replyWithoutJsonIsAnError" classname="com.nmoreland.gitsweep.PlannerTest" time="0.007"/>
+  <testcase name="csvEscapesCommasQuotesAndNewlines" classname="com.nmoreland.gitsweep.PlannerTest" time="0.004"/>
+  <testcase name="keywordTermsDropFillerWords" classname="com.nmoreland.gitsweep.PlannerTest" time="0.014"/>
+  <testcase name="issueQueriesGetIssueAndPrVariants" classname="com.nmoreland.gitsweep.PlannerTest" time="0.001"/>
+  <testcase name="keywordPlanOnlyIncludesChosenScopes" classname="com.nmoreland.gitsweep.PlannerTest" time="0.001"/>
+  <testcase name="parsesClaudeJsonWrappedInProse" classname="com.nmoreland.gitsweep.PlannerTest" time="0.005"/>
+  <testcase name="keywordRepoQueriesKeepEveryTerm" classname="com.nmoreland.gitsweep.PlannerTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
