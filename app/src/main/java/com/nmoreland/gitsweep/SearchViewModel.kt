@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 data class UiState(
@@ -64,16 +65,25 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
                     onPage = ::onPage,
                     log = ::log,
                 )
-                for ((scope, queries) in plan.queries) {
-                    for (query in queries) {
-                        try {
-                            sweeper.sweep(scope, query)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            log("${scope.label}: \"$query\" failed — ${e.message}")
+                // Code search has its own GitHub quota, so it runs alongside everything else.
+                val (codeLane, otherLane) = plan.queries.entries.partition { it.key == Scope.CODE }
+                coroutineScope {
+                    for (lane in listOf(otherLane, codeLane)) {
+                        if (lane.isEmpty()) continue
+                        launch {
+                            for ((scope, queries) in lane) {
+                                for (query in queries) {
+                                    try {
+                                        sweeper.sweep(scope, query)
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        log("${scope.label}: \"$query\" failed — ${e.message}")
+                                    }
+                                    state = state.copy(queriesDone = state.queriesDone + 1)
+                                }
+                            }
                         }
-                        state = state.copy(queriesDone = state.queriesDone + 1)
                     }
                 }
                 state = state.copy(

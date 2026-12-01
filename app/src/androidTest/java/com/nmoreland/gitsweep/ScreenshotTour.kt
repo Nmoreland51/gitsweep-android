@@ -44,11 +44,13 @@ class ScreenshotTour {
         val token = InstrumentationRegistry.getArguments().getString("ghToken").orEmpty()
         val settings = Settings(instrumentation.targetContext)
         settings.githubToken = token
-        settings.maxPerScope = 300
+        settings.maxPerScope = 300 // keeps the CI run short; the app's default is no limit
 
         // Keyword plan + repos only, so the tour runs without an Anthropic key.
         rule.onNodeWithTag("claudeSwitch").performClick()
-        rule.onNodeWithText("Code").performClick()
+        for (label in listOf("Code", "Issues & PRs", "Commits", "Users")) {
+            rule.onNodeWithText(label).performClick()
+        }
         rule.onNodeWithText("What should I find on GitHub?").performTextInput("every PS4 game mod")
         shot("1-home")
 

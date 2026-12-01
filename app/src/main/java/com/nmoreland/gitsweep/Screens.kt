@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -58,6 +59,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,6 +102,14 @@ fun SearchScreen(vm: SearchViewModel, openSettings: () -> Unit) {
     var sort by rememberSaveable { mutableStateOf(SortMode.FOUND) }
     var showPlan by remember { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
+
+    val startSweep = {
+        if (prompt.isNotBlank() && scopes.isNotEmpty() && !s.running) {
+            focusManager.clearFocus()
+            keyboard?.hide()
+            vm.start(prompt, scopes, useClaude)
+        }
+    }
 
     val shown = remember(s.version, tab, filter, sort) {
         val f = filter.trim().lowercase()
@@ -145,7 +155,9 @@ fun SearchScreen(vm: SearchViewModel, openSettings: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("What should I find on GitHub?") },
                     placeholder = { Text("e.g. every PS4 game mod") },
-                    minLines = 2,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { startSweep() }),
                 )
             }
             item {
@@ -182,11 +194,7 @@ fun SearchScreen(vm: SearchViewModel, openSettings: () -> Unit) {
                     }
                 } else {
                     Button(
-                        onClick = {
-                            focusManager.clearFocus()
-                            keyboard?.hide()
-                            vm.start(prompt, scopes, useClaude)
-                        },
+                        onClick = { startSweep() },
                         enabled = prompt.isNotBlank() && scopes.isNotEmpty(),
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Sweep GitHub") }
@@ -383,14 +391,15 @@ fun SettingsScreen(settings: Settings, onBack: () -> Unit) {
             OutlinedTextField(
                 value = max,
                 onValueChange = { v -> max = v.filter { it.isDigit() } },
-                label = { Text("Max results per type (0 = no limit)") },
+                label = { Text("Stop after this many results per type (0 = never)") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth(),
             )
             Hint(
-                "A stop button for very big sweeps, not a filter. Every 100 results costs one GitHub " +
-                    "call (about 2 seconds), so 50,000 results takes roughly 17 minutes."
+                "Default 0: every sweep fetches all results. GitHub serves up to about 3,000 results " +
+                    "a minute (30 calls of 100), so a 300,000-result search takes around 100 minutes. " +
+                    "Set a number here only if you want sweeps to stop early."
             )
             Button(
                 onClick = {

@@ -17,8 +17,11 @@ import kotlin.math.max
  *
  * Limits below are GitHub's, not the app's:
  *  - 30 searches/min with a token, 10/min without
- *  - code search: token required, 9/min
+ *  - code search: token required, its own separate per-minute quota
  *  - at most 1,000 results (10 pages x 100) per search
+ *
+ * Calls go out back-to-back until GitHub reports the quota is used up, then the client
+ * waits only until GitHub's reset time. No artificial spacing.
  */
 class GitHubClient(
     private val token: String,
@@ -30,21 +33,25 @@ class GitHubClient(
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
 
-    private val lastCall = HashMap<String, Long>()
+    /** GitHub keeps separate quotas for code search and for every other search. */
+    private class Quota(var remaining: Int = Int.MAX_VALUE, var resetAtMs: Long = 0L)
+
+    private val quotas = HashMap<String, Quota>()
 
     val authenticated: Boolean get() = token.isNotBlank()
 
-    private fun intervalMs(scope: Scope): Long = when {
-        scope == Scope.CODE -> 7_000L
-        authenticated -> 2_100L
-        else -> 6_200L
-    }
+    private fun quota(scope: Scope): Quota =
+        quotas.getOrPut(if (scope == Scope.CODE) "code" else "search") { Quota() }
 
-    private suspend fun throttle(scope: Scope) {
-        val bucket = if (scope == Scope.CODE) "code" else "search"
-        val wait = (lastCall[bucket] ?: 0L) + intervalMs(scope) - System.currentTimeMillis()
-        if (wait > 0) delay(wait)
-        lastCall[bucket] = System.currentTimeMillis()
+    private suspend fun waitForQuota(scope: Scope) {
+        val q = quota(scope)
+        val now = System.currentTimeMillis()
+        if (q.remaining <= 0 && q.resetAtMs > now) {
+            val wait = q.resetAtMs - now + 500
+            log("${scope.label}: GitHub's per-minute limit reached, next batch in ${wait / 1000}s")
+            delay(wait)
+            q.remaining = Int.MAX_VALUE
+        }
     }
 
     override suspend fun search(scope: Scope, query: String, page: Int): SearchPage {
@@ -53,7 +60,7 @@ class GitHubClient(
         }
         var attempt = 0
         while (true) {
-            throttle(scope)
+            waitForQuota(scope)
             val url = "https://api.github.com/search/${scope.path}".toHttpUrl().newBuilder()
                 .addQueryParameter("q", query)
                 .addQueryParameter("per_page", "100")
@@ -85,6 +92,11 @@ class GitHubClient(
                     continue
                 }
                 throw e
+            }
+
+            quota(scope).let { q ->
+                result.remaining?.let { q.remaining = it }
+                result.reset?.let { q.resetAtMs = it * 1000 }
             }
 
             if (result.code in 200..299) {

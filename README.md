@@ -20,7 +20,7 @@ An Android app that sweeps GitHub from a plain-English prompt ("find every PS4 g
 | GitHub token | github.com → Settings → Developer settings → Personal access tokens (fine-grained, public read-only is enough) | 10 searches/min, and no code search |
 | Anthropic API key | console.anthropic.com → API keys | The free keyword planner is used |
 | Claude model | Default `claude-sonnet-5-5`; `claude-haiku-5-5` is cheaper | — |
-| Max results per type | Default 5,000; 0 = no limit | — |
+| Stop after N results per type | Default 0 = never stop, fetch everything | — |
 
 ## Limits and where they come from
 
@@ -28,11 +28,11 @@ An Android app that sweeps GitHub from a plain-English prompt ("find every PS4 g
 |---|---|---|
 | 1,000 results per search | GitHub | Worked around by date slicing (repos, issues, commits, users) |
 | Code search capped at 1,000 per query and only searches up to 4,000 matching repos | GitHub | No. Code search has no date qualifier to split on. The log says when a query hits the cap. |
-| 30 searches/min (9/min for code) | GitHub | No. The app paces itself and waits out rate limits. |
+| 30 searches/min, code search on its own smaller quota | GitHub | No. The app spends the full quota immediately, runs code search in parallel on its separate quota, and waits only for GitHub's reset. About 3,000 results/min. |
 | Issue searches must say issue or PR | GitHub | Handled: the app runs each issue search once for issues and once for PRs. |
 | Repos GitHub has removed | GitHub | No tool can find them. |
 | Claude may decline some prompts | Anthropic (provider) | The app falls back to the keyword planner and says so in the log. |
-| Max results per type | **App default, yours to change** | Settings. 0 turns it off. It exists so a huge sweep doesn't run for hours by accident. |
+| Stop after N results per type | **Off by default** | Settings. Only applies if you set a number. |
 
 Keys are stored in the app's private storage on the phone. They're sent only to `api.github.com` and `api.anthropic.com`.
 

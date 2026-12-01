@@ -38,6 +38,15 @@ Android app. You type any prompt, it searches GitHub as completely as GitHub all
 - Keyboard stayed open after tapping Sweep. Now closes.
 - Keyword plan ran README matches first, so loose matches (Bloodborne, Half-Life SDK) filled the first 300. Now topic tags run first and README matches last.
 
+## Phase 2 — Search everything, immediately (2026-12-01)
+Requested: "search immediately for all results."
+- No result cap by default (was 5,000). The setting still exists but defaults to 0 = never stop.
+- All five result types are on by default.
+- No artificial spacing between calls: requests go out back-to-back until GitHub says the per-minute quota is spent, then wait only until GitHub's reset.
+- Code search runs at the same time as the other types, since GitHub gives it a separate quota.
+- The keyboard's search key starts the sweep.
+- Hard ceiling (GitHub's, not the app's): about 3,000 results per minute.
+
 ## Next (not started)
 - Run sweeps in a foreground service so they survive leaving the app
 - Saved searches and "only show what's new since last sweep"

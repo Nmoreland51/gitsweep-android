@@ -18,10 +18,10 @@ class Settings(context: Context) {
         get() = prefs.getString("claude_model", DEFAULT_MODEL).orEmpty().ifBlank { DEFAULT_MODEL }
         set(v) = prefs.edit().putString("claude_model", v.trim()).apply()
 
-    /** Safety stop per result type; 0 = no limit. */
+    /** Optional stop per result type; 0 = no limit (the default: fetch everything). */
     var maxPerScope: Int
-        get() = prefs.getInt("max_per_scope", 5000)
-        set(v) = prefs.edit().putInt("max_per_scope", v.coerceAtLeast(0)).apply()
+        get() = prefs.getInt("max_per_scope_v2", 0)
+        set(v) = prefs.edit().putInt("max_per_scope_v2", v.coerceAtLeast(0)).apply()
 
     var useClaude: Boolean
         get() = prefs.getBoolean("use_claude", true)
@@ -29,7 +29,7 @@ class Settings(context: Context) {
 
     var scopes: Set<Scope>
         get() = prefs.getStringSet("scopes", null)?.mapNotNull { Scope.parse(it) }?.toSet()
-            ?: setOf(Scope.REPOS, Scope.CODE)
+            ?: Scope.entries.toSet()
         set(v) = prefs.edit().putStringSet("scopes", v.map { it.name }.toSet()).apply()
 
     companion object {
