@@ -76,6 +76,19 @@ jobs:
             Install GitSweep-${{ github.run_number }}.apk on your phone.
             Commit ${{ github.sha }}. Unit tests passed before this build.
 
+      # Keeps the newest APK on the "apk" branch so it can be fetched with plain git.
+      - name: Publish APK to apk branch
+        run: |
+          mkdir -p /tmp/apk && cp GitSweep-*.apk /tmp/apk/
+          echo "GitSweep build ${{ github.run_number }} from commit ${{ github.sha }}" > /tmp/apk/README.md
+          cd /tmp/apk
+          git init -q -b apk
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -qm "APK from run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" apk
+
       - name: Enable KVM for the emulator
         if: success()
         run: |
