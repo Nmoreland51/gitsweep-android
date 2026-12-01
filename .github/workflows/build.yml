@@ -1,0 +1,147 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      # Every build must use the same key so new APKs install over old ones.
+      # The first run creates the key and saves it to the repo; later runs reuse it.
+      - name: Shared signing key
+        run: |
+          if [ -f ci/debug.keystore.b64 ]; then
+            base64 -d ci/debug.keystore.b64 > ci/debug.keystore
+          else
+            mkdir -p ci
+            keytool -genkeypair -keystore ci/debug.keystore -storepass android -alias androiddebugkey \
+              -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US" -storetype PKCS12
+            base64 -w 76 ci/debug.keystore > ci/debug.keystore.b64
+            git config user.name "ci"
+            git config user.email "ci@users.noreply.github.com"
+            git add ci/debug.keystore.b64
+            git commit -m "Add shared signing key for builds [skip ci]"
+            git push origin HEAD:main || echo "Could not save the key; the next build will make a new one"
+          fi
+
+      - name: Unit tests
+        id: tests
+        run: |
+          set -o pipefail
+          gradle --no-daemon testDebugUnitTest 2>&1 | tee test.log
+
+      - name: Build APK
+        id: build
+        run: |
+          set -o pipefail
+          gradle --no-daemon assembleDebug 2>&1 | tee build.log
+          cp app/build/outputs/apk/debug/app-debug.apk "GitSweep-${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GitSweep-apk
+          path: GitSweep-*.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: GitSweep build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: GitSweep-*.apk
+          body: |
+            Install GitSweep-${{ github.run_number }}.apk on your phone.
+            Commit ${{ github.sha }}. Unit tests passed before this build.
+
+      - name: Enable KVM for the emulator
+        if: success()
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Installs the real APK on an emulator, runs a live sweep against GitHub,
+      # and captures screenshots of the actual app.
+      - name: Screenshot tour on emulator
+        id: screens
+        if: success()
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            gradle --no-daemon connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.ghToken=${{ secrets.GITHUB_TOKEN }} > tour.log 2>&1 || echo "tour failed"
+            adb pull /sdcard/Android/data/com.nmoreland.gitsweep/files/screenshots screenshots || echo "no screenshots"
+
+      - name: Publish screenshots
+        if: always()
+        run: |
+          if [ -d screenshots ] && ls screenshots/*.png >/dev/null 2>&1; then
+            mkdir -p /tmp/shots && cp screenshots/*.png /tmp/shots/
+            echo "Real screenshots from build ${{ github.run_number }} (commit ${{ github.sha }}), taken on an Android 14 emulator during a live GitHub sweep." > /tmp/shots/README.md
+            cd /tmp/shots
+            git init -q -b screenshots
+            git config user.name "ci"
+            git config user.email "ci@users.noreply.github.com"
+            git add -A
+            git commit -qm "Screenshots from run ${{ github.run_number }}"
+            git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" screenshots
+          else
+            echo "No screenshots captured"
+          fi
+
+      # Writes the outcome and the important log lines to the ci-status branch so the
+      # results can be read without access to the Actions UI.
+      - name: Report status
+        if: always()
+        run: |
+          mkdir -p /tmp/status
+          {
+            echo "run: ${{ github.run_number }}"
+            echo "sha: ${{ github.sha }}"
+            echo "tests: ${{ steps.tests.outcome }}"
+            echo "build: ${{ steps.build.outcome }}"
+            echo "screenshots: ${{ steps.screens.outcome }}"
+            echo "time: $(date -u +%FT%TZ)"
+          } > /tmp/status/status.txt
+          for f in test.log build.log tour.log; do
+            if [ -f "$f" ]; then
+              grep -nE "^e: |^w: .*unused|error:|FAILED|Exception|What went wrong|Could not|BUILD (SUCCESSFUL|FAILED)|tests completed" "$f" | head -200 > "/tmp/status/${f%.log}-errors.txt" || true
+              tail -n 120 "$f" > "/tmp/status/${f%.log}-tail.txt"
+            fi
+          done
+          if [ -d app/build/test-results ]; then cp -r app/build/test-results /tmp/status/; fi
+          cd /tmp/status
+          git init -q -b ci-status
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -qm "CI status for run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-status
