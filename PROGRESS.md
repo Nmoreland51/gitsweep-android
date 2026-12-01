@@ -26,12 +26,17 @@ Android app. You type any prompt, it searches GitHub as completely as GitHub all
 |---|---|
 | Search syntax (date slices, in:readme, is:issue/is:pull-request, author-date) against live GitHub | Verified 2026-11-30 by direct API calls |
 | Date slices cover everything (topic:ps4: 9 + 628 + 1 created after midnight UTC = 638) | Verified; found and fixed a UTC-date bug |
-| Unit tests pass in CI | See ci-status branch |
-| APK builds in CI | See ci-status branch |
+| Unit tests pass in CI | Verified: build 1, all 13 tests passed |
+| APK builds in CI | Verified: build 1, release build-1 |
 | Live GitHub API calls from a phone | **Not verified yet** |
 | Live Claude planning from a phone | **Not verified yet** |
-| Emulator screenshot tour (real APK, live GitHub sweep) | Wired into CI; results on the `screenshots` branch |
+| Emulator screenshot tour (real APK, live GitHub sweep) | Verified: build 1 swept 300 real repos (max set to 300 for the tour); screenshots on the `screenshots` branch |
 | Install + UI on a real device | **Not verified yet** |
+
+## Fixes after reviewing build 1 screenshots
+- GitHub-calls counter stayed at 0 mid-sweep (counted per search, not per page). Now counts every page.
+- Keyboard stayed open after tapping Sweep. Now closes.
+- Keyword plan ran README matches first, so loose matches (Bloodborne, Half-Life SDK) filled the first 300. Now topic tags run first and README matches last.
 
 ## Next (not started)
 - Run sweeps in a foreground service so they survive leaving the app

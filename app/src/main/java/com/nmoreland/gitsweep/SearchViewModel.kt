@@ -73,7 +73,7 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
                         } catch (e: Exception) {
                             log("${scope.label}: \"$query\" failed — ${e.message}")
                         }
-                        state = state.copy(queriesDone = state.queriesDone + 1, calls = sweeper.callsMade)
+                        state = state.copy(queriesDone = state.queriesDone + 1)
                     }
                 }
                 state = state.copy(
@@ -127,6 +127,7 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         }
         state = state.copy(
             counts = Scope.entries.associateWith { results.getValue(it).size },
+            calls = state.calls + 1, // one page = one GitHub call
             version = state.version + 1,
         )
     }

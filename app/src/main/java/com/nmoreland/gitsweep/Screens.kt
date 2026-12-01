@@ -53,6 +53,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -88,6 +90,8 @@ fun GitSweepApp(vm: SearchViewModel) {
 fun SearchScreen(vm: SearchViewModel, openSettings: () -> Unit) {
     val s = vm.state
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     var prompt by rememberSaveable { mutableStateOf("") }
     var scopes by remember { mutableStateOf(vm.settings.scopes) }
     var useClaude by remember { mutableStateOf(vm.settings.useClaude) }
@@ -178,7 +182,11 @@ fun SearchScreen(vm: SearchViewModel, openSettings: () -> Unit) {
                     }
                 } else {
                     Button(
-                        onClick = { vm.start(prompt, scopes, useClaude) },
+                        onClick = {
+                            focusManager.clearFocus()
+                            keyboard?.hide()
+                            vm.start(prompt, scopes, useClaude)
+                        },
                         enabled = prompt.isNotBlank() && scopes.isNotEmpty(),
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Sweep GitHub") }

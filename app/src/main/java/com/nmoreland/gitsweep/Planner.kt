@@ -150,10 +150,13 @@ object KeywordPlanner {
         return SearchPlan(plan)
     }
 
-    /** Every query keeps all the terms (GitHub ANDs them), just matched in different places. */
+    /**
+     * Every query keeps all the terms (GitHub ANDs them), just matched in different places.
+     * Most precise first (topic tags), README matches last, so if the max-results stop is hit
+     * early it's the loosest matches that get left out.
+     */
     private fun repoQueries(t: List<String>, phrase: String): List<String> {
         val out = LinkedHashSet<String>()
-        for (p in variants(t)) out += "$p in:name,description,topics,readme"
         for (i in t.indices) {
             if (!topicSafe.matches(t[i])) continue
             val rest = t.filterIndexed { j, _ -> j != i }.joinToString(" ")
@@ -169,6 +172,8 @@ object KeywordPlanner {
             val all = t.joinToString("-")
             if (topicSafe.matches(all)) out += "topic:$all"
         }
+        for (p in variants(t)) out += "$p in:name,description,topics"
+        for (p in variants(t)) out += "$p in:name,description,topics,readme"
         if (out.isEmpty()) out += phrase
         return out.toList()
     }

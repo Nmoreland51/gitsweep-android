@@ -19,8 +19,9 @@ class PlannerTest {
     fun keywordRepoQueriesKeepEveryTerm() {
         val plan = KeywordPlanner.plan("every ps4 game mod", setOf(Scope.REPOS))
         val queries = plan.queries.getValue(Scope.REPOS)
-        assertEquals("ps4 game mod in:name,description,topics,readme", queries.first())
-        assertTrue("topic:ps4 game mod" in queries)
+        assertEquals("topic:ps4 game mod", queries.first())
+        assertEquals("ps4 game mods in:name,description,topics,readme", queries.last())
+        assertTrue("ps4 game mod in:name,description,topics" in queries)
         assertTrue("topic:ps4-game-mod" in queries)
         for (q in queries) {
             val text = q.replace("topic:", "").replace("-", " ")
